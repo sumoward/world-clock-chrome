@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<title>World Clock</title><link rel="stylesheet" href="popup.css"></head>
+<body>
+<header><h1>World Clock</h1><p id="dateline"></p></header>
+<main id="clocks" aria-live="off"></main>
+<section id="settings" hidden>
+  <h2>Settings</h2>
+  <div id="zoneRows"></div>
+  <div class="row">
+    <select id="newZone" aria-label="Zone to add"></select>
+    <input id="newLabel" placeholder="Label" maxlength="24">
+    <button id="addZone">Add</button>
+  </div>
+  <label class="check"><input type="checkbox" id="hour12"> 12-hour</label>
+  <label class="check"><input type="checkbox" id="showSeconds"> Seconds</label>
+  <label class="check">Theme <select id="theme">
+    <option value="auto">Auto (system)</option><option value="light">FT light</option>
+    <option value="dark">Dark</option></select></label>
+  <label class="check">Badge zone
+    <select id="badgeZone"></select></label>
+  <p class="hint">Saved to Chrome sync. Toronto is in the zone list if you
+  prefer it to New York.</p>
+</section>
+<footer><button id="toggleSettings">Settings</button></footer>
+<script type="module" src="popup.js"></script>
+</body></html>

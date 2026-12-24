@@ -1,0 +1,33 @@
+/* Financial Times look: salmon paper, ink, claret/teal, serif. Dark mode aware. */
+:root { --paper:#fff1e5; --ink:#33302e; --claret:#990f3d; --teal:#0d7680;
+  --muted:#6b6259; --rule:#ccc1b7; --card:#f2dfce; }
+:root[data-theme="dark"] { --paper:#1a1817; --ink:#f2e8dd; --claret:#e56b8c;
+  --teal:#4db6c0; --muted:#a89c8f; --rule:#4a423c; --card:#262220; }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) { --paper:#1a1817; --ink:#f2e8dd; --claret:#e56b8c; --teal:#4db6c0;
+    --muted:#a89c8f; --rule:#4a423c; --card:#262220; } }
+* { box-sizing: border-box; }
+body { width: 340px; margin: 0; padding: 14px 16px 10px; background: var(--paper);
+  color: var(--ink); font-family: Georgia, "Times New Roman", serif; }
+header { border-bottom: 3px double var(--ink); padding-bottom: 6px; }
+h1 { font-size: 22px; margin: 0; font-weight: 600; letter-spacing: .2px; }
+h2 { font-size: 15px; color: var(--claret); margin: 12px 0 6px; }
+.clock { display: flex; justify-content: space-between; align-items: baseline;
+  padding: 9px 2px; border-bottom: 1px solid var(--rule); }
+.clock .city { font-size: 16px; }
+.clock .meta { display: block; font-size: 11px; color: var(--muted);
+  font-family: system-ui, sans-serif; margin-top: 2px; }
+.clock .time { font-size: 26px; font-variant-numeric: tabular-nums; }
+.clock.night .time { color: var(--teal); }
+.clock.day .time { color: var(--claret); }
+.row, .zoneRow { display: flex; gap: 6px; margin: 6px 0; align-items: center; }
+input, select, button { font: 13px system-ui, sans-serif; color: var(--ink);
+  background: var(--card); border: 1px solid var(--rule); border-radius: 4px;
+  padding: 5px 7px; }
+input { flex: 1; min-width: 0; }
+button { cursor: pointer; }
+button:hover { border-color: var(--claret); color: var(--claret); }
+.check { display: flex; gap: 8px; align-items: center; margin: 8px 0;
+  font: 13px system-ui, sans-serif; }
+.hint { font-size: 11px; color: var(--muted); font-family: system-ui, sans-serif; }
+footer { padding-top: 8px; text-align: right; }
