@@ -1,5 +1,5 @@
-import { DEFAULT_CONFIG, ZONE_CHOICES, sanitizeConfig, formatTime,
-  formatDay, offsetLabel, isDaytime } from "./lib/clock.js";
+import { DEFAULT_CONFIG, ZONE_CHOICES, getAllZones, sanitizeConfig, formatTime,
+  formatDay, formatDateline, offsetLabel, isDaytime } from "./lib/clock.js";
 
 let cfg = sanitizeConfig(DEFAULT_CONFIG);
 const $ = id => document.getElementById(id);
@@ -13,6 +13,7 @@ async function save() { await chrome.storage.sync.set({ config: cfg }); }
 
 function render() {
   const now = new Date();
+  $("dateline").textContent = formatDateline(now);
   $("clocks").innerHTML = cfg.zones.map(z => `
     <div class="clock ${isDaytime(now, z.zone) ? "day" : "night"}">
       <span class="city">${escapeHtml(z.label)}
@@ -32,12 +33,23 @@ function renderSettings() {
     row.innerHTML = `<input value="${escapeHtml(z.label)}" maxlength="24"
         aria-label="Label for ${z.zone}"><span class="hint">${z.zone}</span>`;
     const up = btn("↑", () => move(i, -1)), down = btn("↓", () => move(i, 1));
-    const del = btn("✕", async () => { cfg.zones.splice(i, 1); await save(); renderSettings(); render(); });
+    const del = btn("✕", async () => {
+      if (cfg.zones.length <= 1) return;
+      cfg.zones.splice(i, 1);
+      if (!cfg.zones.some(x => x.zone === cfg.badgeZone)) cfg.badgeZone = cfg.zones[0].zone;
+      await save(); renderSettings(); render();
+    });
+    del.disabled = cfg.zones.length <= 1;
     row.querySelector("input").addEventListener("change", async e => {
       cfg.zones[i].label = e.target.value.trim() || z.zone; await save(); render(); });
     row.append(up, down, del); $("zoneRows").append(row);
   });
-  $("newZone").innerHTML = ZONE_CHOICES.map(z => `<option>${z}</option>`).join("");
+  const common = new Set(ZONE_CHOICES);
+  const all = getAllZones();
+  const rest = all.filter(z => !common.has(z));
+  $("newZone").innerHTML =
+    `<optgroup label="Common">${ZONE_CHOICES.map(z => `<option>${z}</option>`).join("")}</optgroup>` +
+    (rest.length ? `<optgroup label="All IANA zones">${rest.map(z => `<option>${z}</option>`).join("")}</optgroup>` : "");
   $("badgeZone").innerHTML = cfg.zones.map(z =>
     `<option value="${z.zone}" ${z.zone === cfg.badgeZone ? "selected" : ""}>${escapeHtml(z.label)}</option>`).join("");
   document.documentElement.dataset.theme = cfg.theme;
@@ -61,9 +73,13 @@ $("hour12").addEventListener("change", async e => { cfg.hour12 = e.target.checke
 $("showSeconds").addEventListener("change", async e => { cfg.showSeconds = e.target.checked; await save(); render(); });
 $("badgeZone").addEventListener("change", async e => { cfg.badgeZone = e.target.value; await save(); });
 $("theme").addEventListener("change", async e => { cfg.theme = e.target.value; await save(); renderSettings(); });
+$("resetDefaults").addEventListener("click", async () => {
+  cfg = sanitizeConfig(DEFAULT_CONFIG);
+  await save(); renderSettings(); render();
+});
 $("toggleSettings").addEventListener("click", () => {
   const s = $("settings"); s.hidden = !s.hidden;
-  $("theme").addEventListener("change", async e => { cfg.theme = e.target.value; await save(); renderSettings(); });
-$("toggleSettings").textContent = s.hidden ? "Settings" : "Done";
+  $("resetDefaults").hidden = s.hidden;
+  $("toggleSettings").textContent = s.hidden ? "Settings" : "Done";
 });
 load(); setInterval(render, 1000);

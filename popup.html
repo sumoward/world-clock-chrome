@@ -2,7 +2,7 @@
 <html lang="en"><head><meta charset="utf-8">
 <title>World Clock</title><link rel="stylesheet" href="popup.css"></head>
 <body>
-<header><h1>World Clock</h1><p id="dateline"></p></header>
+<header><h1>World Clock</h1><p id="dateline" class="hint"></p></header>
 <main id="clocks" aria-live="off"></main>
 <section id="settings" hidden>
   <h2>Settings</h2>
@@ -22,6 +22,6 @@
   <p class="hint">Saved to Chrome sync. Toronto is in the zone list if you
   prefer it to New York.</p>
 </section>
-<footer><button id="toggleSettings">Settings</button></footer>
+<footer><button id="resetDefaults" hidden>Reset</button> <button id="toggleSettings">Settings</button></footer>
 <script type="module" src="popup.js"></script>
 </body></html>
