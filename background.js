@@ -9,8 +9,18 @@ async function updateBadge() {
   await chrome.action.setBadgeBackgroundColor({ color: "#990f3d" }); // FT claret
   await chrome.action.setBadgeTextColor({ color: "#fff1e5" });       // FT salmon
 }
+
+function scheduleTick() {
+  const nextMinute = Math.ceil(Date.now() / 60000) * 60000;
+  chrome.alarms.create("tick", { when: nextMinute, periodInMinutes: 1 });
+}
+
 chrome.runtime.onInstalled.addListener(() => {
-  chrome.alarms.create("tick", { periodInMinutes: 1 });
+  scheduleTick();
+  updateBadge();
+});
+chrome.runtime.onStartup.addListener(() => {
+  scheduleTick();
   updateBadge();
 });
 chrome.alarms.onAlarm.addListener(updateBadge);

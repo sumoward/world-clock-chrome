@@ -1,16 +1,13 @@
-# Publish (Brian approval required)
+# Publish
 
 ## World Clock for JetBrains
-JetBrains Marketplace vendor account, upload zip, moderation.
+JetBrains Marketplace vendor account, upload signed zip, moderation (or tag `v*` to trigger the Release workflow).
 
 ## World Clock for Chrome
-Chrome Web Store developer account ($5 one-off), zip folder, submit.
+Chrome Web Store developer account ($5 one-off), zip repo root, submit.
 
 ## World Clock for Omarchy
-Push repo, file omacom/omarchy-plugin-marketplace submission issue.
+Push repo with `preview.png`, then file an `omacom/omarchy-plugin-marketplace` submission issue.
 
 ## World Clock for Herdr / Pi Swarm
-GitHub repo + release; no marketplace.
-
-
-GitHub App cannot create repositories (403) — Brian/browser creates repos, then push, wiki, Pages.
+GitHub repo + release; no external marketplace.

@@ -7,7 +7,7 @@ Defaults: **Bangalore** (Asia/Kolkata), **Dublin** (Europe/Dublin), **New York**
 Financial Times look: salmon #fff1e5, ink, claret day / teal night, serif; proper dark variant.
 
 ## Install / try
-chrome://extensions > Developer mode > Load unpacked > chrome/. Tests: `node chrome/tests/clock.test.mjs`.
+chrome://extensions > Developer mode > Load unpacked > this repo root. Tests: `node --test tests/clock.test.mjs`.
 
 ## Configure
 See [docs/configure.md](docs/configure.md) and [wiki draft](docs/wiki/Configure.md).
