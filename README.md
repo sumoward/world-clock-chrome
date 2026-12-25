@@ -2,7 +2,11 @@
 
 Manifest V3 extension: FT popup, toolbar badge, chrome.storage.sync config.
 
-Defaults: **Bangalore** (Asia/Kolkata), **Dublin** (Europe/Dublin), **New York** (America/New_York; Toronto America/Toronto one-click swap). Fully configurable: add/remove/reorder zones, custom labels, 12/24-hour, seconds, `theme: auto|light|dark`.
+Defaults: **Bangalore** (Asia/Kolkata), **Dublin** (Europe/Dublin), and **New York** (America/New_York). Add, remove, reorder, or label zones in **Settings**. The picker lists common zones and other IANA zones provided by Chrome. Choose 12/24-hour time, optional seconds, and `theme: auto|light|dark`.
+
+Click a clock row, or focus it with Tab and press Enter or Space, to copy its label, time, date, and UTC offset. In **Settings**, **Swap New York ↔ Toronto** appears only when either zone is configured. It preserves custom labels and keeps the badge on the swapped row if that row was selected.
+
+The toolbar badge shows one selected zone (Dublin by default) as four digits (`HHMM`, without a colon, seconds, or AM/PM). Hover over the toolbar icon to see the times for all configured zones.
 
 Financial Times look: salmon #fff1e5, ink, claret day / teal night, serif; proper dark variant.
 
