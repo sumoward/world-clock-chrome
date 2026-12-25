@@ -8,7 +8,7 @@ async function updateBadge() {
   await chrome.action.setBadgeText({ text });
   await chrome.action.setBadgeBackgroundColor({ color: isDaytime(now, cfg.badgeZone) ? "#990f3d" : "#0d7680" });
   await chrome.action.setBadgeTextColor?.({ color: "#fff1e5" });
-  await chrome.action.setTitle({ title: statusLine(now, cfg) });
+  await chrome.action.setTitle({ title: statusLine(now, { ...cfg, showSeconds: false }) });
 }
 
 function scheduleTick() {
