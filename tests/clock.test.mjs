@@ -75,6 +75,13 @@ test("New York and Toronto keep custom labels in both swap directions", () => {
   assert.deepEqual(toggleNewYorkToronto([toronto]), [newYork]);
 });
 
+test("the swap updates raw zone ID labels in both directions", () => {
+  const newYork = { zone: "America/New_York", label: "America/New_York" };
+  const toronto = { zone: "America/Toronto", label: "America/Toronto" };
+  assert.deepEqual(toggleNewYorkToronto([newYork]), [toronto]);
+  assert.deepEqual(toggleNewYorkToronto([toronto]), [newYork]);
+});
+
 test("zone validation and sanitizeConfig deep-copy safety", () => {
   assert.equal(isValidZone("Europe/Dublin"), true);
   assert.equal(isValidZone("Mars/Olympus"), false);
