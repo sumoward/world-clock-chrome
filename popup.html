@@ -10,8 +10,9 @@
   <div class="row">
     <select id="newZone" aria-label="Zone to add"></select>
     <input id="newLabel" placeholder="Label" maxlength="24">
-    <button id="addZone">Add</button>
+    <button id="addZone" type="button">Add</button>
   </div>
+  <button id="swapZone" type="button" hidden>Swap New York ↔ Toronto</button>
   <label class="check"><input type="checkbox" id="hour12"> 12-hour</label>
   <label class="check"><input type="checkbox" id="showSeconds"> Seconds</label>
   <label class="check">Theme <select id="theme">
@@ -19,8 +20,7 @@
     <option value="dark">Dark</option></select></label>
   <label class="check">Badge zone
     <select id="badgeZone"></select></label>
-  <p class="hint">Saved to Chrome sync. Toronto is in the zone list if you
-  prefer it to New York.</p>
+  <p class="hint">Saved to Chrome sync.</p>
 </section>
 <footer><button id="resetDefaults" hidden>Reset</button> <button id="toggleSettings">Settings</button></footer>
 <script type="module" src="popup.js"></script>

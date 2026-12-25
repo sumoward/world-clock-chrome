@@ -18,3 +18,10 @@ jobs:
           node-version: "22"
       - name: Run tests
         run: node --test tests/clock.test.mjs
+      - name: Check JavaScript syntax
+        run: |
+          node --check lib/clock.js
+          node --check background.js
+          node --check popup.js
+      - name: Validate manifest JSON
+        run: node -e 'JSON.parse(require("fs").readFileSync("manifest.json","utf8"))'
