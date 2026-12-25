@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { formatTime, formatDay, offsetLabel, isDaytime, isValidZone,
-  sanitizeConfig, statusLine, getAllZones, DEFAULT_CONFIG } from "../lib/clock.js";
+import { formatTime, formatBadgeTime, formatDay, formatDateline, offsetLabel, isDaytime, isValidZone,
+  sanitizeConfig, statusLine, getAllZones, toggleNewYorkToronto, DEFAULT_CONFIG } from "../lib/clock.js";
 
 // 2026-12-24T12:00:00Z: Dublin UTC+0, Bangalore UTC+5:30, New York UTC-5.
 const noon = new Date("2026-12-24T12:00:00Z");
@@ -23,11 +23,49 @@ test("DST handling in July", () => {
   assert.equal(formatTime(july, "America/New_York"), "08:00");
 });
 
+test("toolbar badge always uses four digits", () => {
+  const midnight = new Date("2026-12-24T00:00:00Z");
+  assert.equal(formatBadgeTime(noon, "Asia/Kolkata"), "1730");
+  assert.equal(formatBadgeTime(noon, "America/New_York"), "0700");
+  assert.equal(formatBadgeTime(noon, "Asia/Kolkata", { hour12: true }), "0530");
+  assert.equal(formatBadgeTime(midnight, "UTC"), "0000");
+  for (const hour12 of [false, true]) {
+    for (let hour = 0; hour < 24; hour++) {
+      const date = new Date(Date.UTC(2026, 11, 24, hour, 59));
+      assert.match(formatBadgeTime(date, "UTC", { hour12 }), /^\d{4}$/);
+    }
+  }
+});
+
 test("day, offset, and daytime helpers", () => {
   assert.match(formatDay(noon, "Europe/Dublin"), /24 Dec/);
   assert.match(offsetLabel(noon, "Asia/Kolkata"), /UTC\+5:30/);
   assert.equal(isDaytime(noon, "Europe/Dublin"), true);
   assert.equal(isDaytime(new Date("2026-12-24T22:00:00Z"), "Europe/Dublin"), false);
+});
+
+test("dateline formats the local calendar date", () => {
+  assert.equal(formatDateline(new Date(2026, 11, 24, 12)), "Thursday, 24 December 2026");
+});
+
+test("New York and Toronto can be swapped in either direction without mutating the input", () => {
+  const { zones } = DEFAULT_CONFIG;
+  const toronto = { zone: "America/Toronto", label: "Toronto" };
+  const swapped = toggleNewYorkToronto(zones);
+  assert.deepEqual(swapped, [...zones.slice(0, 2), toronto]);
+  assert.notEqual(swapped, zones);
+  assert.equal(zones[2].zone, "America/New_York");
+  assert.deepEqual(toggleNewYorkToronto(swapped), zones);
+  assert.deepEqual(toggleNewYorkToronto([zones[2], toronto]), [toronto, zones[2]]);
+});
+
+test("the swap returns a shallow copy when neither zone is present", () => {
+  const zones = DEFAULT_CONFIG.zones.slice(0, 2);
+  const swapped = toggleNewYorkToronto(zones);
+  assert.notEqual(swapped, zones);
+  assert.equal(swapped.length, zones.length);
+  swapped.forEach((z, i) => assert.equal(z, zones[i]));
+  assert.deepEqual(toggleNewYorkToronto([]), []);
 });
 
 test("zone validation and sanitizeConfig deep-copy safety", () => {
@@ -40,4 +78,14 @@ test("zone validation and sanitizeConfig deep-copy safety", () => {
   assert.deepEqual(cfg.zones, DEFAULT_CONFIG.zones);
   cfg.zones[0].label = "Mutated";
   assert.equal(DEFAULT_CONFIG.zones[0].label, "Bangalore");
+});
+
+test("sanitizeConfig falls back for an invalid badge zone or theme and truncates labels", () => {
+  const zones = [{ zone: "UTC", label: "ABCDEFGHIJKLMNOPQRSTUVWXYZ" }];
+  for (const badgeZone of ["Mars/Olympus", "Europe/Dublin"]) {
+    const cfg = sanitizeConfig({ zones, badgeZone, theme: "unknown" });
+    assert.equal(cfg.badgeZone, "UTC");
+    assert.equal(cfg.theme, "auto");
+    assert.equal(cfg.zones[0].label, "ABCDEFGHIJKLMNOPQRSTUVWX");
+  }
 });
