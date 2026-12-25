@@ -68,6 +68,13 @@ test("the swap returns a shallow copy when neither zone is present", () => {
   assert.deepEqual(toggleNewYorkToronto([]), []);
 });
 
+test("New York and Toronto keep custom labels in both swap directions", () => {
+  const newYork = { zone: "America/New_York", label: "HQ" };
+  const toronto = { zone: "America/Toronto", label: "HQ" };
+  assert.deepEqual(toggleNewYorkToronto([newYork]), [toronto]);
+  assert.deepEqual(toggleNewYorkToronto([toronto]), [newYork]);
+});
+
 test("zone validation and sanitizeConfig deep-copy safety", () => {
   assert.equal(isValidZone("Europe/Dublin"), true);
   assert.equal(isValidZone("Mars/Olympus"), false);
