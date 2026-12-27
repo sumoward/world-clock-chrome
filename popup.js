@@ -1,10 +1,13 @@
 import { DEFAULT_CONFIG, ZONE_CHOICES, getAllZones, sanitizeConfig, formatTime,
-  formatDay, formatDateline, offsetLabel, isDaytime, toggleNewYorkToronto } from "./lib/clock.js";
+  formatDay, formatDateline, offsetLabel, isDaytime, toggleNewYorkToronto,
+  resolveRegionColor } from "./lib/clock.js";
 
 let cfg = sanitizeConfig(DEFAULT_CONFIG);
 let renderedKey, renderedZones;
 let clockRows = [];
 const $ = id => document.getElementById(id);
+const darkMode = window.matchMedia("(prefers-color-scheme: dark)");
+const effectiveTheme = () => cfg.theme === "auto" ? (darkMode.matches ? "dark" : "light") : cfg.theme;
 
 async function load() {
   const raw = await chrome.storage.sync.get("config");
@@ -16,9 +19,10 @@ async function save() { await chrome.storage.sync.set({ config: cfg }); }
 
 function render() {
   const now = new Date();
+  const theme = effectiveTheme();
   const zonesKey = JSON.stringify(cfg.zones);
   const tick = Math.floor(now.getTime() / (cfg.showSeconds ? 1000 : 60000));
-  const key = JSON.stringify([tick, cfg.hour12, cfg.showSeconds, zonesKey]);
+  const key = JSON.stringify([tick, cfg.hour12, cfg.showSeconds, zonesKey, theme]);
   if (key === renderedKey) return;
   renderedKey = key;
   const dateline = formatDateline(now);
@@ -28,7 +32,7 @@ function render() {
     clockRows = cfg.zones.map(createClockRow);
     $("clocks").replaceChildren(...clockRows.map(({ row }) => row));
   }
-  clockRows.forEach(({ update }) => update(now));
+  clockRows.forEach(({ update }) => update(now, theme));
 }
 function createClockRow(z) {
   const row = document.createElement("button");
@@ -40,7 +44,7 @@ function createClockRow(z) {
   const meta = row.querySelector(".meta");
   const time = row.querySelector(".time");
   const feedback = row.querySelector(".copy-feedback");
-  let copyText, feedbackTimer;
+  let copyText, feedbackTimer, colorTheme;
   row.addEventListener("click", async e => {
     const selection = document.getSelection();
     if (e.detail && selection && !selection.isCollapsed && row.contains(selection.anchorNode)) return;
@@ -57,7 +61,11 @@ function createClockRow(z) {
   });
   return {
     row,
-    update(now) {
+    update(now, theme) {
+      if (theme !== colorTheme) {
+        row.style.setProperty("--region-color", resolveRegionColor(z, theme));
+        colorTheme = theme;
+      }
       const day = formatDay(now, z.zone);
       const offset = offsetLabel(now, z.zone);
       const localTime = formatTime(now, z.zone, cfg);
@@ -77,10 +85,31 @@ function escapeHtml(s) {
 }
 function renderSettings() {
   $("zoneRows").innerHTML = "";
+  const theme = effectiveTheme();
   cfg.zones.forEach((z, i) => {
     const row = document.createElement("div"); row.className = "zoneRow";
-    row.innerHTML = `<input value="${escapeHtml(z.label)}" maxlength="24"
-        aria-label="Label for ${z.zone}"><span class="hint">${z.zone}</span>`;
+    row.innerHTML = `<div class="zoneDetails"><input value="${escapeHtml(z.label)}" maxlength="24"
+        aria-label="Label for ${z.zone}"><span class="hint">${z.zone}</span></div>`;
+    const color = document.createElement("input");
+    color.type = "color";
+    color.className = "zoneColor";
+    const reset = btn("↺", async () => {
+      delete z.color;
+      updateColor();
+      render();
+      await save();
+    });
+    const updateColor = () => {
+      color.value = z.color ?? resolveRegionColor(z, theme);
+      reset.disabled = !z.color;
+    };
+    updateColor();
+    color.addEventListener("change", async () => {
+      z.color = color.value;
+      updateColor();
+      render();
+      await save();
+    });
     const up = btn("↑", () => move(i, -1)), down = btn("↓", () => move(i, 1));
     const del = btn("✕", async () => {
       if (cfg.zones.length <= 1) return;
@@ -92,6 +121,9 @@ function renderSettings() {
     up.disabled = i === 0;
     down.disabled = i === cfg.zones.length - 1;
     const labelButtons = () => {
+      color.setAttribute("aria-label", `Colour for ${z.label}`);
+      reset.setAttribute("aria-label", `Reset ${z.label} colour to default`);
+      reset.title = `Reset ${z.label} colour to default`;
       up.setAttribute("aria-label", `Move ${z.label} up`);
       down.setAttribute("aria-label", `Move ${z.label} down`);
       del.setAttribute("aria-label", `Remove ${z.label}`);
@@ -103,7 +135,7 @@ function renderSettings() {
       labelButtons();
       await save(); renderBadgeZones(); render();
     });
-    row.append(up, down, del); $("zoneRows").append(row);
+    row.append(color, reset, up, down, del); $("zoneRows").append(row);
   });
   $("swapZone").hidden = !cfg.zones.some(z =>
     z.zone === "America/New_York" || z.zone === "America/Toronto");
@@ -150,7 +182,14 @@ $("swapZone").addEventListener("click", async () => {
 $("hour12").addEventListener("change", async e => { cfg.hour12 = e.target.checked; await save(); render(); });
 $("showSeconds").addEventListener("change", async e => { cfg.showSeconds = e.target.checked; await save(); render(); });
 $("badgeZone").addEventListener("change", async e => { cfg.badgeZone = e.target.value; await save(); });
-$("theme").addEventListener("change", async e => { cfg.theme = e.target.value; await save(); renderSettings(); });
+$("theme").addEventListener("change", async e => {
+  cfg.theme = e.target.value;
+  renderSettings(); render();
+  await save();
+});
+darkMode.addEventListener("change", () => {
+  if (cfg.theme === "auto") { renderSettings(); render(); }
+});
 $("resetDefaults").addEventListener("click", async () => {
   cfg = sanitizeConfig(DEFAULT_CONFIG);
   await save(); renderSettings(); render();

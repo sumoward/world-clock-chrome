@@ -1,13 +1,15 @@
-import { DEFAULT_CONFIG, sanitizeConfig, formatBadgeTime, isDaytime, statusLine } from "./lib/clock.js";
+import { DEFAULT_CONFIG, sanitizeConfig, formatBadgeTime, statusLine,
+  resolveRegionColor, THEME_PAPER } from "./lib/clock.js";
 
 async function updateBadge() {
   const raw = await chrome.storage.sync.get("config");
   const cfg = sanitizeConfig(raw.config || DEFAULT_CONFIG);
+  const badgeEntry = cfg.zones.find(z => z.zone === cfg.badgeZone);
   const now = new Date();
   const text = formatBadgeTime(now, cfg.badgeZone, { hour12: cfg.hour12 });
   await chrome.action.setBadgeText({ text });
-  await chrome.action.setBadgeBackgroundColor({ color: isDaytime(now, cfg.badgeZone) ? "#990f3d" : "#0d7680" });
-  await chrome.action.setBadgeTextColor?.({ color: "#fff1e5" });
+  await chrome.action.setBadgeBackgroundColor({ color: resolveRegionColor(badgeEntry, "light") });
+  await chrome.action.setBadgeTextColor?.({ color: THEME_PAPER.light });
   await chrome.action.setTitle({ title: statusLine(now, { ...cfg, showSeconds: false }) });
 }
 

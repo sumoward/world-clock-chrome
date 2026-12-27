@@ -8,7 +8,7 @@ Click a clock row, or focus it with Tab and press Enter or Space, to copy its la
 
 The toolbar badge shows one selected zone (Dublin by default) as four digits (`HHMM`, without a colon, seconds, or AM/PM). Hover over the toolbar icon to see the times for all configured zones.
 
-Financial Times look: salmon #fff1e5, ink, claret day / teal night, serif; proper dark variant.
+Financial Times look: salmon #fff1e5, ink, claret and teal accents, serif, and a dark variant. Clocks use national colours where available, with per-zone overrides in **Settings**.
 
 ## Install / try
 chrome://extensions > Developer mode > Load unpacked > this repo root. Tests: `node --test tests/clock.test.mjs`.

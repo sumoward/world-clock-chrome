@@ -1,7 +1,8 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { formatTime, formatBadgeTime, formatDay, formatDateline, offsetLabel, isDaytime, isValidZone,
-  sanitizeConfig, statusLine, getAllZones, toggleNewYorkToronto, DEFAULT_CONFIG } from "../lib/clock.js";
+  sanitizeConfig, statusLine, getAllZones, toggleNewYorkToronto, DEFAULT_CONFIG, ZONE_CHOICES,
+  defaultRegionColor, resolveRegionColor, readableColor, contrastRatio } from "../lib/clock.js";
 
 // 2026-12-24T12:00:00Z: Dublin UTC+0, Bangalore UTC+5:30, New York UTC-5.
 const noon = new Date("2026-12-24T12:00:00Z");
@@ -102,4 +103,67 @@ test("sanitizeConfig falls back for an invalid badge zone or theme and truncates
     assert.equal(cfg.theme, "auto");
     assert.equal(cfg.zones[0].label, "ABCDEFGHIJKLMNOPQRSTUVWX");
   }
+});
+
+test("common zones have national defaults, with a deterministic palette for unmapped zones", () => {
+  const expected = [
+    "#ff9933", "#169b62", "#0a3161", "#d80621", "#21468b", "#0055a4",
+    "#ed2939", "#bc002d", "#006747", "#0a3161", "#0a3161", "#64748b",
+  ];
+  assert.deepEqual(ZONE_CHOICES.map(defaultRegionColor), expected);
+  assert.equal(defaultRegionColor("Asia/Calcutta"), defaultRegionColor("Asia/Kolkata"));
+  assert.equal(defaultRegionColor("Australia/Perth"), defaultRegionColor("Australia/Sydney"));
+  for (const zone of ["America/Indianapolis", "America/Louisville"]) {
+    assert.equal(defaultRegionColor(zone), "#0a3161", zone);
+  }
+  for (const zone of ["America/Cordoba", "America/Catamarca", "America/Jujuy", "America/Mendoza"]) {
+    assert.equal(defaultRegionColor(zone), "#74acdf", zone);
+  }
+  const fallback = ["Africa/Accra", "Asia/Kathmandu", "Europe/Tallinn"].map(defaultRegionColor);
+  assert.equal(new Set(fallback).size, fallback.length);
+  assert.equal(defaultRegionColor("africa/accra"), fallback[0]);
+  for (const hex of fallback) assert.match(hex, /^#[0-9a-f]{6}$/);
+});
+
+test("national, fallback and custom colours meet WCAG AA against paper and hover backgrounds", () => {
+  assert.equal(contrastRatio("#ffffff", "#000000"), 21);
+  assert.equal(contrastRatio("#ffffff", "#ffffff"), 1);
+  assert.equal(readableColor("#000080", "light"), "#000080");
+  assert.equal(readableColor("#ffff00", "dark"), "#ffff00");
+  for (const [theme, paper, hover] of [
+    ["light", "#fff1e5", "#f2dfce"], ["dark", "#1a1817", "#262220"],
+  ]) {
+    const zones = [...ZONE_CHOICES, "Asia/Kathmandu"].map(zone => ({ zone }));
+    const overrides = ["#ffff00", "#ffffff", "#000000", "#000080"].map(color => ({ zone: "UTC", color }));
+    for (const entry of [...zones, ...overrides]) {
+      const resolved = resolveRegionColor(entry, theme);
+      assert.match(resolved, /^#[0-9a-f]{6}$/);
+      assert.equal(resolved, readableColor(entry.color ?? defaultRegionColor(entry.zone), theme));
+      for (const background of [paper, hover]) {
+        assert.ok(contrastRatio(resolved, background) >= 4.5, `${entry.zone} ${resolved} on ${background}`);
+      }
+    }
+    assert.equal(resolveRegionColor({ zone: "UTC", color: "red" }, theme),
+      resolveRegionColor({ zone: "UTC" }, theme));
+  }
+});
+
+test("sanitization normalizes valid overrides and drops malformed or missing colours", () => {
+  const zone = { zone: "UTC", label: "UTC" };
+  const colored = { ...zone, color: "#aBcDeF" };
+  assert.deepEqual(sanitizeConfig({ zones: [colored] }).zones, [{ ...zone, color: "#abcdef" }]);
+  assert.equal(colored.color, "#aBcDeF");
+  for (const color of [undefined, "", "#123", "#abcdef12", "ffffff", "#zzzzzz", "#abcdef\n", 123, ["#abcdef"]]) {
+    assert.deepEqual(sanitizeConfig({ zones: [{ ...zone, color }] }).zones, [zone]);
+  }
+  assert.deepEqual(sanitizeConfig({ zones: [] }).zones, DEFAULT_CONFIG.zones);
+});
+
+test("New York and Toronto swaps keep the row override in either direction", () => {
+  const ny = { zone: "America/New_York", label: "New York", color: "#abc123" };
+  const toronto = { zone: "America/Toronto", label: "Toronto", color: "#abc123" };
+  assert.deepEqual(toggleNewYorkToronto([ny]), [toronto]);
+  assert.deepEqual(toggleNewYorkToronto([toronto]), [ny]);
+  const [withoutColor] = toggleNewYorkToronto([{ zone: ny.zone, label: ny.zone }]);
+  assert.equal(Object.hasOwn(withoutColor, "color"), false);
 });
