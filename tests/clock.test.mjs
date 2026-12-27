@@ -113,6 +113,12 @@ test("common zones have national defaults, with a deterministic palette for unma
   assert.deepEqual(ZONE_CHOICES.map(defaultRegionColor), expected);
   assert.equal(defaultRegionColor("Asia/Calcutta"), defaultRegionColor("Asia/Kolkata"));
   assert.equal(defaultRegionColor("Australia/Perth"), defaultRegionColor("Australia/Sydney"));
+  for (const zone of ["America/Indianapolis", "America/Louisville"]) {
+    assert.equal(defaultRegionColor(zone), "#0a3161", zone);
+  }
+  for (const zone of ["America/Cordoba", "America/Catamarca", "America/Jujuy", "America/Mendoza"]) {
+    assert.equal(defaultRegionColor(zone), "#74acdf", zone);
+  }
   const fallback = ["Africa/Accra", "Asia/Kathmandu", "Europe/Tallinn"].map(defaultRegionColor);
   assert.equal(new Set(fallback).size, fallback.length);
   assert.equal(defaultRegionColor("africa/accra"), fallback[0]);
