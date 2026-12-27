@@ -1,5 +1,6 @@
 import { DEFAULT_CONFIG, ZONE_CHOICES, getAllZones, sanitizeConfig, formatTime,
-  formatDay, formatDateline, offsetLabel, isDaytime, toggleNewYorkToronto } from "./lib/clock.js";
+  formatDay, formatDateline, offsetLabel, isDaytime, toggleNewYorkToronto,
+  resolveZoneColorPair, normalizeHexColor } from "./lib/clock.js";
 
 let cfg = sanitizeConfig(DEFAULT_CONFIG);
 let renderedKey, renderedZones;
@@ -34,6 +35,9 @@ function createClockRow(z) {
   const row = document.createElement("button");
   row.type = "button";
   row.className = "clock";
+  const pair = resolveZoneColorPair(z);
+  row.style.setProperty("--zone-light", pair.light);
+  row.style.setProperty("--zone-dark", pair.dark);
   row.title = "Click to copy";
   row.innerHTML = `<span class="city">${escapeHtml(z.label)}<span class="meta"></span></span>
     <span class="time"></span><span class="copy-feedback" role="status"></span>`;
@@ -61,10 +65,10 @@ function createClockRow(z) {
       const day = formatDay(now, z.zone);
       const offset = offsetLabel(now, z.zone);
       const localTime = formatTime(now, z.zone, cfg);
-      const details = `${day} · ${offset} · ${z.zone}`;
+      const daytime = isDaytime(now, z.zone);
+      const details = `${day} · ${offset} · ${daytime ? "day" : "night"}`;
       if (meta.textContent !== details) meta.textContent = details;
       if (time.textContent !== localTime) time.textContent = localTime;
-      const daytime = isDaytime(now, z.zone);
       row.classList.toggle("day", daytime);
       row.classList.toggle("night", !daytime);
       copyText = `${z.label} ${localTime} (${day}, ${offset})`;
@@ -77,10 +81,24 @@ function escapeHtml(s) {
 }
 function renderSettings() {
   $("zoneRows").innerHTML = "";
+  const isDarkUi = cfg.theme === "dark" ||
+    (cfg.theme === "auto" && window.matchMedia?.("(prefers-color-scheme: dark)").matches);
   cfg.zones.forEach((z, i) => {
     const row = document.createElement("div"); row.className = "zoneRow";
-    row.innerHTML = `<input value="${escapeHtml(z.label)}" maxlength="24"
+    const pair = resolveZoneColorPair(z);
+    const pickerHex = z.color || (isDarkUi ? pair.dark : pair.light);
+    row.innerHTML = `<input type="color" value="${pickerHex}"
+        aria-label="Colour for ${escapeHtml(z.label)}" title="Region colour (default: national colour)">
+      <input type="text" value="${escapeHtml(z.label)}" maxlength="24"
         aria-label="Label for ${z.zone}"><span class="hint">${z.zone}</span>`;
+    const colorInput = row.querySelector('input[type="color"]');
+    const labelInput = row.querySelector('input[type="text"]');
+    const resetColor = btn("↺", async () => {
+      delete z.color;
+      await save(); renderSettings(); render();
+    });
+    resetColor.title = "Reset to national colour default";
+    resetColor.disabled = !z.color;
     const up = btn("↑", () => move(i, -1)), down = btn("↓", () => move(i, 1));
     const del = btn("✕", async () => {
       if (cfg.zones.length <= 1) return;
@@ -92,18 +110,25 @@ function renderSettings() {
     up.disabled = i === 0;
     down.disabled = i === cfg.zones.length - 1;
     const labelButtons = () => {
+      colorInput.setAttribute("aria-label", `Colour for ${z.label}`);
+      resetColor.setAttribute("aria-label", `Reset colour for ${z.label}`);
       up.setAttribute("aria-label", `Move ${z.label} up`);
       down.setAttribute("aria-label", `Move ${z.label} down`);
       del.setAttribute("aria-label", `Remove ${z.label}`);
     };
     labelButtons();
-    row.querySelector("input").addEventListener("change", async e => {
+    colorInput.addEventListener("change", async e => {
+      const hex = normalizeHexColor(e.target.value);
+      if (hex) z.color = hex;
+      await save(); renderSettings(); render();
+    });
+    labelInput.addEventListener("change", async e => {
       z.label = e.target.value.trim() || z.zone;
       e.target.value = z.label;
       labelButtons();
       await save(); renderBadgeZones(); render();
     });
-    row.append(up, down, del); $("zoneRows").append(row);
+    row.append(resetColor, up, down, del); $("zoneRows").append(row);
   });
   $("swapZone").hidden = !cfg.zones.some(z =>
     z.zone === "America/New_York" || z.zone === "America/Toronto");

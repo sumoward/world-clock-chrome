@@ -1,7 +1,9 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { formatTime, formatBadgeTime, formatDay, formatDateline, offsetLabel, isDaytime, isValidZone,
-  sanitizeConfig, statusLine, getAllZones, toggleNewYorkToronto, DEFAULT_CONFIG } from "../lib/clock.js";
+  sanitizeConfig, statusLine, getAllZones, toggleNewYorkToronto, DEFAULT_CONFIG,
+  allNationalColourPairs, contrastRatio, adaptColorForTheme, normalizeHexColor,
+  resolveZoneColor, resolveZoneColorPair } from "../lib/clock.js";
 
 // 2026-12-24T12:00:00Z: Dublin UTC+0, Bangalore UTC+5:30, New York UTC-5.
 const noon = new Date("2026-12-24T12:00:00Z");
@@ -102,4 +104,37 @@ test("sanitizeConfig falls back for an invalid badge zone or theme and truncates
     assert.equal(cfg.theme, "auto");
     assert.equal(cfg.zones[0].label, "ABCDEFGHIJKLMNOPQRSTUVWX");
   }
+});
+
+test("national colour defaults are distinct per region and WCAG AA readable in light and dark", () => {
+  const sample = [...DEFAULT_CONFIG.zones, { zone: "America/Toronto", label: "Toronto" }];
+  assert.equal(new Set(sample.map(z => resolveZoneColor(z, false))).size, 4);
+  assert.equal(new Set(sample.map(z => resolveZoneColor(z, true))).size, 4);
+  assert.notEqual(
+    resolveZoneColor({ zone: "America/New_York" }, false),
+    resolveZoneColor({ zone: "America/Toronto" }, false),
+  );
+  for (const pair of allNationalColourPairs()) {
+    assert.ok(contrastRatio(pair.light, "#FFF1E5") >= 4.5, `light ${pair.light}`);
+    assert.ok(contrastRatio(pair.dark, "#1A1817") >= 4.5, `dark ${pair.dark}`);
+  }
+});
+
+test("custom hex overrides sanitize cleanly, survive swaps, and adapt for contrast", () => {
+  assert.equal(normalizeHexColor("#abc"), "#AABBCC");
+  assert.equal(normalizeHexColor("nope"), undefined);
+  const cfg = sanitizeConfig({
+    zones: [
+      { zone: "America/New_York", label: "New York", color: "#6d28d9" },
+      { zone: "Europe/Dublin", label: "Dublin", color: "bad" },
+    ],
+  });
+  assert.equal(cfg.zones[0].color, "#6D28D9");
+  assert.equal(cfg.zones[1].color, undefined);
+  const swapped = toggleNewYorkToronto(cfg.zones);
+  assert.equal(swapped[0].zone, "America/Toronto");
+  assert.equal(swapped[0].color, "#6D28D9");
+  const pair = resolveZoneColorPair({ zone: "UTC", color: "#000000" });
+  assert.ok(contrastRatio(pair.dark, "#1A1817") >= 4.5);
+  assert.ok(contrastRatio(adaptColorForTheme("#FFFF00", false), "#FFF1E5") >= 4.5);
 });
