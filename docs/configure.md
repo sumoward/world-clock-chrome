@@ -8,4 +8,4 @@ Each clock uses a national colour where available, or a fallback colour. Use the
 
 Click a clock row, or focus it with Tab and press Enter or Space, to copy its label, time, date, and UTC offset.
 
-Use **Badge zone** to choose which single zone appears on the toolbar (Dublin by default). The badge uses that zone's colour, follows the 12/24-hour setting, and displays four digits (`HHMM`, without a colon, seconds, or AM/PM). Hover over the toolbar icon to see the times for all configured zones.
+Use **Badge zone** to choose which single zone appears on the toolbar (Dublin by default). The badge uses that zone's colour, and always shows 24-hour time as four digits (`HHMM`), because there is no room for AM/PM. Hover over the toolbar icon to see the times for all configured zones.

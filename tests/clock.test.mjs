@@ -24,17 +24,14 @@ test("DST handling in July", () => {
   assert.equal(formatTime(july, "America/New_York"), "08:00");
 });
 
-test("toolbar badge always uses four digits", () => {
+test("toolbar badge is always four digits in 24-hour time", () => {
   const midnight = new Date("2026-12-24T00:00:00Z");
   assert.equal(formatBadgeTime(noon, "Asia/Kolkata"), "1730");
   assert.equal(formatBadgeTime(noon, "America/New_York"), "0700");
-  assert.equal(formatBadgeTime(noon, "Asia/Kolkata", { hour12: true }), "0530");
   assert.equal(formatBadgeTime(midnight, "UTC"), "0000");
-  for (const hour12 of [false, true]) {
-    for (let hour = 0; hour < 24; hour++) {
-      const date = new Date(Date.UTC(2026, 11, 24, hour, 59));
-      assert.match(formatBadgeTime(date, "UTC", { hour12 }), /^\d{4}$/);
-    }
+  for (let hour = 0; hour < 24; hour++) {
+    const date = new Date(Date.UTC(2026, 11, 24, hour, 59));
+    assert.equal(formatBadgeTime(date, "UTC"), `${String(hour).padStart(2, "0")}59`);
   }
 });
 

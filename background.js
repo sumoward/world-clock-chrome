@@ -6,7 +6,7 @@ async function updateBadge() {
   const cfg = sanitizeConfig(raw.config || DEFAULT_CONFIG);
   const badgeEntry = cfg.zones.find(z => z.zone === cfg.badgeZone);
   const now = new Date();
-  const text = formatBadgeTime(now, cfg.badgeZone, { hour12: cfg.hour12 });
+  const text = formatBadgeTime(now, cfg.badgeZone);
   await chrome.action.setBadgeText({ text });
   await chrome.action.setBadgeBackgroundColor({ color: resolveRegionColor(badgeEntry, "light") });
   await chrome.action.setBadgeTextColor?.({ color: THEME_PAPER.light });
